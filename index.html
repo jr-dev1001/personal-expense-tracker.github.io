@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Expense Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <nav class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold flex items-center gap-2">
+                <span class="text-3xl">💰</span> Dynamic Expense Tracker
+            </h1>
+            <div class="flex gap-4">
+                <button onclick="showSection('dashboard')" id="nav-dashboard" class="px-4 py-2 rounded-lg bg-blue-700 transition-all duration-300 font-semibold">Dashboard</button>
+                <button onclick="showSection('expenses')" id="nav-expenses" class="px-4 py-2 rounded-lg hover:bg-blue-700 transition-all duration-300 font-semibold">Add Expense</button>
+                <button onclick="showSection('records')" id="nav-records" class="px-4 py-2 rounded-lg hover:bg-blue-700 transition-all duration-300 font-semibold">Records</button>
+            </div>
+        </div>
+    </nav>
+
+    <div id="dashboard" class="section max-w-7xl mx-auto px-4 py-8">
+        <h2 class="text-3xl font-extrabold text-gray-800 mb-6">Current Period Dashboard</h2>
+        
+        <div class="bg-white p-4 rounded-lg shadow-md mb-6 flex flex-col sm:flex-row gap-4">
+            <div class="flex items-center gap-2">
+                <label for="dashboard-filter-month" class="font-semibold text-gray-700">Month:</label>
+                <select id="dashboard-filter-month" class="px-3 py-1 border rounded-lg focus:ring-blue-500 focus:border-blue-500"></select>
+            </div>
+            <div class="flex items-center gap-2">
+                <label for="dashboard-filter-year" class="font-semibold text-gray-700">Year:</label>
+                <select id="dashboard-filter-year" class="px-3 py-1 border rounded-lg focus:ring-blue-500 focus:border-blue-500"></select>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow transform hover:scale-105 duration-300 border-l-4 border-blue-600">
+                <p class="text-gray-600 text-sm font-semibold">Total Expenses (Current Period)</p>
+                <p class="text-3xl font-bold text-blue-600 mt-2" id="totalExpense">₹0.00</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow transform hover:scale-105 duration-300 border-l-4 border-orange-500">
+                <p class="text-gray-600 text-sm font-semibold">Food</p>
+                <p class="text-3xl font-bold text-orange-500 mt-2" id="foodTotal">₹0.00</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow transform hover:scale-105 duration-300 border-l-4 border-green-500">
+                <p class="text-gray-600 text-sm font-semibold">Rent</p>
+                <p class="text-3xl font-bold text-green-500 mt-2" id="rentTotal">₹0.00</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow transform hover:scale-105 duration-300 border-l-4 border-purple-500">
+                <p class="text-gray-600 text-sm font-semibold">Other</p>
+                <p class="text-3xl font-bold text-purple-500 mt-2" id="otherTotal">₹0.00</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">Expense Distribution (Current Period)</h2>
+                <canvas id="pieChart"></canvas>
+            </div>
+            <div class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">Monthly Expense Trend (All Categories)</h2>
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div id="expenses" class="section hidden max-w-7xl mx-auto px-4 py-8">
+        <div class="bg-white rounded-lg shadow-lg p-8 max-w-2xl mx-auto transform transition-all duration-300 hover:shadow-xl">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Add New Expense</h2>
+            <form id="expenseForm" class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2" for="category">Category</label>
+                    <select id="category" required class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors" onchange="toggleEntertainmentSubcategory()">
+                        <option value="">Select Category</option>
+                        <option value="Food">Food</option>
+                        <option value="Rent">Rent</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Transportation">Transportation</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Healthcare">Healthcare</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div id="entertainmentSubcategoryContainer" class="hidden animate-fadeIn">
+                    <label class="block text-gray-700 font-semibold mb-2" for="entertainmentSubcategory">Entertainment Type</label>
+                    <select id="entertainmentSubcategory" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors">
+                        <option value="">Select Type</option>
+                        <option value="Netflix">Netflix</option>
+                        <option value="Movies">Movies</option>
+                        <option value="Gaming">Gaming</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2" for="amount">Amount (₹)</label>
+                    <input type="number" id="amount" placeholder="Enter amount" required min="0" step="0.01" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors">
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2" for="date">Date</label>
+                    <input type="date" id="date" required class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors">
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2" for="description">Description</label>
+                    <textarea id="description" placeholder="Enter description" rows="3" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors resize-none"></textarea>
+                </div>
+
+                <div class="flex gap-4 pt-4">
+                    <button type="submit" class="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold py-3 rounded-lg hover:shadow-lg transition-all duration-300 transform hover:scale-105">Add Expense</button>
+                    <button type="button" onclick="discardForm()" class="flex-1 bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 rounded-lg transition-all duration-300 transform hover:scale-105">Discard</button>
+                    <button type="button" onclick="goBackToDashboard()" class="flex-1 bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 rounded-lg transition-all duration-300 transform hover:scale-105">Go Back</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="records" class="section hidden max-w-7xl mx-auto px-4 py-8">
+        <div class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Expense Records</h2>
+                <button onclick="deleteAllExpenses()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-all duration-300 transform hover:scale-105">Clear All</button>
+            </div>
+
+            <div class="mb-4 flex gap-2 flex-col sm:flex-row items-stretch sm:items-center">
+                <input type="text" id="searchInput" placeholder="Search expenses..." class="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors">
+                <select id="filterCategory" class="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors">
+                    <option value="">All Categories</option>
+                    <option value="Food">Food</option>
+                    <option value="Rent">Rent</option>
+                    <option value="Utilities">Utilities</option>
+                    <option value="Transportation">Transportation</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Healthcare">Healthcare</option>
+                    <option value="Other">Other</option>
+                </select>
+                <select id="records-filter-month" class="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors"></select>
+                <select id="records-filter-year" class="px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors"></select>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-100 border-b-2 border-gray-300">
+                        <tr>
+                            <th class="px-4 py-3 font-bold text-gray-700">Date</th>
+                            <th class="px-4 py-3 font-bold text-gray-700">Category</th>
+                            <th class="px-4 py-3 font-bold text-gray-700">Type</th>
+                            <th class="px-4 py-3 font-bold text-gray-700">Amount</th>
+                            <th class="px-4 py-3 font-bold text-gray-700">Description</th>
+                            <th class="px-4 py-3 font-bold text-gray-700">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenseTable">
+                        <tr class="text-center py-8">
+                            <td colspan="6" class="py-8 text-gray-500">No expenses recorded yet</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        /* Highlight active nav button */
+        .nav-button-active {
+            background-color: theme('colors.blue.700');
+        }
+    </style>
+
+    <script>
+        // Use moment.js for reliable date handling
+        let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+        let pieChart = null;
+        let barChart = null;
+        
+        // Expense Summary Categories - used for dashboard cards
+        const SUMMARY_CATEGORIES = ['Food', 'Rent'];
+        const ALL_CATEGORIES = ['Food', 'Rent', 'Utilities', 'Transportation', 'Entertainment', 'Healthcare', 'Other'];
+
+        // --- Utility Functions ---
+
+        // Set today's date as default
+        function setDefaultDate() {
+            const today = moment().format('YYYY-MM-DD');
+            document.getElementById('date').value = today;
+        }
+
+        // Get unique months and years from expenses
+        function getUniquePeriods() {
+            const periods = { months: new Set(), years: new Set() };
+            expenses.forEach(exp => {
+                const m = moment(exp.date);
+                periods.months.add(m.format('YYYY-MM')); // Use YYYY-MM for sorting
+                periods.years.add(m.year());
+            });
+            
+            const sortedMonths = Array.from(periods.months).sort((a, b) => moment(a).unix() - moment(b).unix());
+            const sortedYears = Array.from(periods.years).sort((a, b) => a - b);
+
+            return {
+                months: sortedMonths.map(ym => ({
+                    value: ym,
+                    text: moment(ym).format('MMMM YYYY')
+                })),
+                years: sortedYears.map(y => ({ value: y.toString(), text: y.toString() }))
+            };
+        }
+
+        // Populate filters with unique periods
+        function populateFilters() {
+            const periods = getUniquePeriods();
+            const currentMonthYear = moment().format('YYYY-MM');
+            const currentYear = moment().year().toString();
+
+            // Function to populate a select element
+            const populateSelect = (selectId, data, defaultValue) => {
+                const select = document.getElementById(selectId);
+                select.innerHTML = '<option value="">All</option>'; // Always include 'All'
+                data.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.value;
+                    option.textContent = item.text;
+                    if (item.value === defaultValue) {
+                        option.selected = true;
+                    }
+                    select.appendChild(option);
+                });
+            };
+
+            // Dashboard Filters
+            populateSelect('dashboard-filter-month', periods.months, currentMonthYear);
+            populateSelect('dashboard-filter-year', periods.years, currentYear);
+
+            // Records Filters
+            populateSelect('records-filter-month', periods.months, '');
+            populateSelect('records-filter-year', periods.years, '');
+        }
+
+        // --- Form/Navigation Handlers ---
+
+        function toggleEntertainmentSubcategory() {
+            const category = document.getElementById('category').value;
+            const container = document.getElementById('entertainmentSubcategoryContainer');
+            
+            if(category === 'Entertainment') {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+                document.getElementById('entertainmentSubcategory').value = '';
+            }
+        }
+
+        function discardForm() {
+            document.getElementById('expenseForm').reset();
+            setDefaultDate();
+            document.getElementById('entertainmentSubcategoryContainer').classList.add('hidden');
+            document.getElementById('entertainmentSubcategory').value = '';
+            // alert('Form discarded!'); // Removed alert for smoother UX
+        }
+
+        function goBackToDashboard() {
+            discardForm();
+            showSection('dashboard');
+        }
+
+        function addExpense(e) {
+            e.preventDefault();
+            
+            const category = document.getElementById('category').value;
+            const amount = document.getElementById('amount').value;
+            const date = document.getElementById('date').value;
+            const description = document.getElementById('description').value;
+
+            if(!category || !amount || !date) {
+                alert('Please fill in all required fields!');
+                return;
+            }
+
+            const expense = {
+                id: Date.now(),
+                category: category,
+                entertainmentType: document.getElementById('entertainmentSubcategory').value || '',
+                amount: parseFloat(amount),
+                date: date,
+                description: description
+            };
+
+            expenses.push(expense);
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+            
+            discardForm(); // Use the standardized discard function
+            
+            alert('Expense added successfully!');
+            
+            // Re-populate filters as new dates might have been added
+            populateFilters(); 
+            // Update the dashboard with the newly added expense
+            updateDashboard(); 
+            showSection('dashboard');
+        }
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            document.getElementById(sectionId).classList.remove('hidden');
+            
+            // Update navigation button active state
+            document.querySelectorAll('.flex > button').forEach(btn => {
+                btn.classList.remove('nav-button-active', 'bg-blue-700', 'hover:bg-blue-700');
+                btn.classList.add('hover:bg-blue-700');
+            });
+            document.getElementById(`nav-${sectionId}`).classList.add('nav-button-active', 'bg-blue-700');
+            
+            if(sectionId === 'dashboard') {
+                updateDashboard();
+            } else if(sectionId === 'records') {
+                displayExpenses();
+            } else if(sectionId === 'expenses') {
+                discardForm();
+            }
+        }
+
+        // --- Dashboard Logic ---
+
+        function updateDashboard() {
+            const filterMonth = document.getElementById('dashboard-filter-month').value;
+            const filterYear = document.getElementById('dashboard-filter-year').value;
+
+            // 1. Filter expenses for the current dashboard period
+            const currentExpenses = expenses.filter(exp => {
+                const expMoment = moment(exp.date);
+                const matchMonth = !filterMonth || expMoment.format('YYYY-MM') === filterMonth;
+                const matchYear = !filterYear || expMoment.year().toString() === filterYear;
+                return matchMonth && matchYear;
+            });
+            
+            // 2. Calculate totals for the current period
+            const totals = {};
+            currentExpenses.forEach(exp => {
+                totals[exp.category] = (totals[exp.category] || 0) + exp.amount;
+            });
+
+            const total = currentExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+            
+            const food = totals['Food'] || 0;
+            const rent = totals['Rent'] || 0;
+            
+            // Other is the total minus the explicit SUMMARY_CATEGORIES
+            let other = total - food - rent;
+            
+            // Ensure 'Other' doesn't go negative due to floating point, though it shouldn't mathematically
+            other = Math.max(0, other); 
+
+            // 3. Update summary cards
+            document.getElementById('totalExpense').textContent = '₹' + total.toFixed(2);
+            document.getElementById('foodTotal').textContent = '₹' + food.toFixed(2);
+            document.getElementById('rentTotal').textContent = '₹' + rent.toFixed(2);
+            document.getElementById('otherTotal').textContent = '₹' + other.toFixed(2);
+
+            // 4. Update charts
+            updatePieChart(currentExpenses); // Pie chart for *current period* category distribution
+            updateMonthlyTrendBarChart(); // Bar chart for *all time* monthly trend
+        }
+
+        function updatePieChart(currentExpenses) {
+            const ctx = document.getElementById('pieChart').getContext('2d');
+            
+            if(pieChart) {
+                pieChart.destroy();
+            }
+            
+            const categoryTotals = {};
+            currentExpenses.forEach(exp => {
+                categoryTotals[exp.category] = (categoryTotals[exp.category] || 0) + exp.amount;
+            });
+
+            const labels = Object.keys(categoryTotals).filter(cat => categoryTotals[cat] > 0);
+            const data = labels.map(cat => categoryTotals[cat]);
+            
+            const backgroundColors = [
+                '#f97316', '#22c55e', '#3b82f6', '#ef4444', '#a855f7', '#10b981', '#f59e0b'
+            ];
+            
+            pieChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: backgroundColors.slice(0, labels.length),
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Reworked Bar Chart to show Monthly Trend (sum of ALL categories per month)
+        function updateMonthlyTrendBarChart() {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            
+            if(barChart) {
+                barChart.destroy();
+            }
+
+            // Group expenses by Year-Month
+            const monthlyTotals = expenses.reduce((acc, exp) => {
+                const monthKey = moment(exp.date).format('YYYY-MM');
+                acc[monthKey] = (acc[monthKey] || 0) + exp.amount;
+                return acc;
+            }, {});
+
+            // Sort months chronologically
+            const sortedMonths = Object.keys(monthlyTotals).sort((a, b) => moment(a).unix() - moment(b).unix());
+            
+            // Prepare Chart.js data
+            const labels = sortedMonths.map(key => moment(key).format('MMM YYYY'));
+            const data = sortedMonths.map(key => monthlyTotals[key]);
+
+            barChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Total Monthly Expense (₹)',
+                        data: data,
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Amount (₹)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Records Logic ---
+
+        function displayExpenses() {
+            const tableBody = document.getElementById('expenseTable');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filterCat = document.getElementById('filterCategory').value;
+            const filterMonth = document.getElementById('records-filter-month').value;
+            const filterYear = document.getElementById('records-filter-year').value;
+
+            let filtered = expenses.filter(exp => {
+                const expMoment = moment(exp.date);
+                
+                // Search filter (Description or Category)
+                const matchSearch = exp.description.toLowerCase().includes(searchTerm) || 
+                                   exp.category.toLowerCase().includes(searchTerm);
+                
+                // Category filter
+                const matchCategory = filterCat === '' || exp.category === filterCat;
+                
+                // Month filter
+                const matchMonth = filterMonth === '' || expMoment.format('YYYY-MM') === filterMonth;
+                
+                // Year filter
+                const matchYear = filterYear === '' || expMoment.year().toString() === filterYear;
+                
+                return matchSearch && matchCategory && matchMonth && matchYear;
+            });
+
+            // Sort by date descending
+            filtered.sort((a, b) => moment(b.date).unix() - moment(a.date).unix());
+
+            if(filtered.length === 0) {
+                tableBody.innerHTML = '<tr class="text-center"><td colspan="6" class="py-8 text-gray-500">No expenses found for the current filters</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = filtered.map(exp => `
+                <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
+                    <td class="px-4 py-3">${exp.date}</td>
+                    <td class="px-4 py-3"><span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold">${exp.category}</span></td>
+                    <td class="px-4 py-3">${exp.entertainmentType ? '<span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-semibold">' + exp.entertainmentType + '</span>' : '-'}</td>
+                    <td class="px-4 py-3 font-bold text-gray-800">₹${exp.amount.toFixed(2)}</td>
+                    <td class="px-4 py-3 text-sm">${exp.description || '-'}</td>
+                    <td class="px-4 py-3">
+                        <button onclick="deleteExpense(${exp.id})" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded transition-all duration-300 transform hover:scale-105 text-sm">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function deleteExpense(id) {
+            if(confirm('Are you sure you want to delete this expense?')) {
+                expenses = expenses.filter(exp => exp.id !== id);
+                localStorage.setItem('expenses', JSON.stringify(expenses));
+                
+                // Re-initialize for full update
+                populateFilters();
+                updateDashboard();
+                displayExpenses();
+            }
+        }
+
+        function deleteAllExpenses() {
+            if(confirm('Are you sure you want to delete all expenses? This cannot be undone!')) {
+                expenses = [];
+                localStorage.setItem('expenses', JSON.stringify(expenses));
+                
+                // Re-initialize for full update
+                populateFilters();
+                updateDashboard();
+                displayExpenses();
+            }
+        }
+
+        // --- Initialization and Event Listeners ---
+        
+        // Form submit listener
+        document.getElementById('expenseForm').addEventListener('submit', addExpense);
+
+        // Dashboard filter listeners
+        document.getElementById('dashboard-filter-month').addEventListener('change', updateDashboard);
+        document.getElementById('dashboard-filter-year').addEventListener('change', updateDashboard);
+
+        // Records filter listeners
+        document.getElementById('searchInput').addEventListener('input', displayExpenses);
+        document.getElementById('filterCategory').addEventListener('change', displayExpenses);
+        document.getElementById('records-filter-month').addEventListener('change', displayExpenses);
+        document.getElementById('records-filter-year').addEventListener('change', displayExpenses);
+
+        // Initial setup on load
+        (function initialize() {
+            // Set default date for Add Expense
+            setDefaultDate();
+            
+            // Populate month/year filters
+            populateFilters();
+            
+            // Update dashboard based on current filters (default to current month/year)
+            updateDashboard();
+
+            // Set the dashboard button as active on load
+            document.getElementById('nav-dashboard').classList.add('nav-button-active', 'bg-blue-700');
+        })();
+
+    </script>
+</body>
+</html>
